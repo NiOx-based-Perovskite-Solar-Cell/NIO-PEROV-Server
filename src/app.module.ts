@@ -33,6 +33,8 @@ import { LoggerModule } from './common/logger/logger.module';
 import { RedisModule } from './common/redis/redis.module';
 import { JwtModule } from '@nestjs/jwt';
 import { AuthMiddleware } from './common/middleware/auth.middleware';
+import { UsersController } from './modules/users/users.controller';
+import { RolesController } from './modules/users/roles.controller';
 import { NestModule, MiddlewareConsumer } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { AccessGuard } from './common/guard/access.guard';
@@ -113,13 +115,15 @@ pgTypes.setTypeParser(1700, (value: string) => parseFloat(value));
 })
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer) {
+    // ตอนนี้บังคับ login (JWT) เฉพาะ endpoint จัดการผู้ใช้ / role - ที่เหลือยังเปิดอยู่
+    // ถ้าจะบังคับทั้งระบบ: เปลี่ยน forRoutes เป็น '*' แล้วคง exclude ไว้
     consumer
       .apply(AuthMiddleware)
       .exclude(
         { path: 'health', method: RequestMethod.ALL },
         { path: 'auth/google', method: RequestMethod.ALL },
         { path: 'auth/google/callback', method: RequestMethod.ALL },
-      );
-    // .forRoutes('*');
+      )
+      .forRoutes(UsersController, RolesController);
   }
 }

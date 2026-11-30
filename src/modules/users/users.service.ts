@@ -36,18 +36,7 @@ export class UsersService {
    * Search users with filters and pagination
    */
   async search(dto: SearchUserSysDto) {
-    const hasInput =
-      dto.user_sys_id ||
-      dto.email ||
-      dto.role_id ||
-      dto.role_name ||
-      dto.keyword ||
-      typeof dto.flag_valid === 'boolean';
-
-    if (!hasInput) {
-      throw new BadRequestException('No value input!');
-    }
-
+    // ไม่ใส่ filter = ดึงทั้งหมด (หน้า Admin ใช้ list + pagination)
     let query = `
       SELECT u.*, r.role_name, COUNT(*) OVER() as total_count
       FROM user_sys u
@@ -116,6 +105,35 @@ export class UsersService {
   }
 
   /**
+   * All roles + permission map + number of users in each role
+   */
+  async findRoles() {
+    try {
+      const rows: {
+        role_id: number;
+        role_name: string;
+        access: unknown;
+        flag_valid: boolean;
+        user_count: string;
+      }[] = await this.dataSource.query(`
+        SELECT r.role_id, r.role_name, r.access, r.flag_valid,
+               COUNT(u.user_sys_id) AS user_count
+        FROM role r
+        LEFT JOIN user_sys u ON u.role_id = r.role_id
+        GROUP BY r.role_id
+        ORDER BY r.role_id
+      `);
+      return {
+        success: true,
+        data: rows.map((r) => ({ ...r, user_count: Number(r.user_count) })),
+      };
+    } catch (error: unknown) {
+      this.logger.error('Error listing roles:', 'UsersService', error);
+      throw new InternalServerErrorException('Server Error');
+    }
+  }
+
+  /**
    * Get user by ID
    */
   async findById(id: string) {
@@ -134,7 +152,16 @@ export class UsersService {
   /**
    * Update a user by ID
    */
-  async update(id: string, dto: UpdateUserDto) {
+  async update(id: string, dto: UpdateUserDto, actorId: string | null = null) {
+    // กันแอดมินล็อกตัวเองออกจากระบบ: ห้ามเปลี่ยน role / ระงับบัญชีของตัวเอง
+    if (actorId !== null && actorId === String(id)) {
+      if (dto.role_id !== undefined || dto.flag_valid === false) {
+        throw new BadRequestException(
+          'You cannot change your own role or suspend your own account',
+        );
+      }
+    }
+
     const existingUser = await this.userSysRepo.findOne({
       where: { user_sys_id: id },
     });
