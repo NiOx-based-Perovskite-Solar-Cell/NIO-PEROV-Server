@@ -191,6 +191,7 @@ export class DeviceService {
           this.dataSource.query<Record<string, unknown>[]>(
             `
             SELECT li.*, m.name AS material_name,
+              ms.vendor_id, v.name AS vendor_name, ms.purity_pct, ms.grade,
               ss.label AS solvent_system_label, ss.basis AS solvent_basis,
               (
                 SELECT json_agg(json_build_object(
@@ -206,6 +207,8 @@ export class DeviceService {
             JOIN layer l ON l.layer_id = li.layer_id
             LEFT JOIN material m ON m.material_id = li.material_id
             LEFT JOIN solvent_system ss ON ss.solvent_system_id = li.solvent_system_id
+            LEFT JOIN material_source ms ON ms.source_id = li.source_id
+            LEFT JOIN vendor v ON v.vendor_id = ms.vendor_id
             WHERE l.sample_id = $1
             ORDER BY li.ingredient_id
             `,

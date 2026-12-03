@@ -38,7 +38,7 @@ export class SearchMaterialSourceDto {
   grade?: string;
 
   @ApiPropertyOptional({
-    description: 'Keyword search for grade',
+    description: 'Keyword search for grade, material name or vendor name',
     example: 'anhydrous',
   })
   @IsOptional()

@@ -28,7 +28,7 @@ export class SearchUnitDto {
   quantity?: string;
 
   @ApiPropertyOptional({
-    description: 'Keyword search for quantity',
+    description: 'Keyword search for unit code or quantity',
     example: 'current_density',
   })
   @IsOptional()

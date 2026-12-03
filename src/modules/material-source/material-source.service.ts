@@ -70,7 +70,7 @@ export class MaterialSourceService {
     }
 
     if (dto.keyword) {
-      query += ` AND (ms.grade ILIKE $${index})`;
+      query += ` AND (ms.grade ILIKE $${index} OR m.name ILIKE $${index} OR v.name ILIKE $${index})`;
       values.push(`%${dto.keyword}%`);
       index++;
     }

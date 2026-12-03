@@ -6,6 +6,8 @@ import {
   IsIn,
   IsInt,
   IsNotEmpty,
+  Max,
+  Min,
   IsNumber,
   IsPositive,
   IsOptional,
@@ -17,6 +19,7 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { IsBigIntId } from '../../../../common/decorators/bigint-id.decorator';
 import {
+  DeviceIngredientDto,
   DeviceLayerDto,
   DeviceMeasurementDto,
   DeviceStabilityTestDto,
@@ -51,10 +54,44 @@ export class EntrySolventDto {
 }
 
 /**
+ * Ingredient as entered in the UI. vendor / purity / grade -> matched to a
+ * material_source row (created when new) and saved as source_id
+ */
+export class EntryIngredientDto extends DeviceIngredientDto {
+  @ApiPropertyOptional({
+    description: 'Vendor the material was bought from',
+    example: 1,
+  })
+  @IsOptional()
+  @IsInt()
+  vendor_id?: number | null;
+
+  @ApiPropertyOptional({ description: 'Purity (%)', example: 99.99 })
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  @Max(100)
+  purity_pct?: number | null;
+
+  @ApiPropertyOptional({ description: 'Grade', example: 'anhydrous' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  grade?: string | null;
+}
+
+/**
  * Layer as entered in the admin UI. Either material_id, or (perovskite)
  * material_name + composition -> matched by composition or created on save
  */
 export class EntryLayerDto extends DeviceLayerDto {
+  @ApiPropertyOptional({ type: [EntryIngredientDto] })
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => EntryIngredientDto)
+  declare ingredients?: EntryIngredientDto[];
+
   @ApiPropertyOptional({
     description:
       'Name of a new perovskite material (when material_id is empty)',

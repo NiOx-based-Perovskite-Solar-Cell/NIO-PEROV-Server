@@ -142,6 +142,7 @@ export class LayerIngredientService {
         material_id: dto.material_id ?? null,
         role: dto.role ?? null,
         solvent_system_id: dto.solvent_system_id ?? null,
+        source_id: dto.source_id ?? null,
         amount: dto.amount ?? null,
         unit: dto.unit ?? null,
       });
@@ -191,6 +192,7 @@ export class LayerIngredientService {
     if (dto.role !== undefined) updates.role = dto.role;
     if (dto.solvent_system_id !== undefined)
       updates.solvent_system_id = dto.solvent_system_id;
+    if (dto.source_id !== undefined) updates.source_id = dto.source_id;
     if (dto.amount !== undefined) updates.amount = dto.amount;
     if (dto.unit !== undefined) updates.unit = dto.unit;
 

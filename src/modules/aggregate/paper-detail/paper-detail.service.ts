@@ -14,12 +14,13 @@ import { canonicalDoi } from '../../data/clean_data/lib/doi';
 import { DeviceService } from '../device/device.service';
 import {
   EntryLayerDto,
+  EntryIngredientDto,
   EntrySolventDto,
   PaperEntrySampleDto,
   SavePaperEntryDto,
 } from './dto/paper-detail.dto';
 import { findMaterialByComposition } from '../../perovskite-composition/perovskite-composition.service';
-import { DeviceLayerDto } from '../device/dto/device.dto';
+import { DeviceIngredientDto, DeviceLayerDto } from '../device/dto/device.dto';
 
 /**
  * Paper + creator + every sample of the paper as device summaries
@@ -247,10 +248,21 @@ export class PaperDetailService {
         ? await this.resolveSolvent(manager, solvent)
         : null;
 
-      let ingredients = (fields.ingredients ?? []).map((i) => ({
-        ...i,
-        solvent_system_id: i.solvent_system_id ?? solventSystemId ?? undefined,
-      }));
+      let ingredients: DeviceIngredientDto[] = [];
+      for (const ingredient of fields.ingredients ?? []) {
+        const { vendor_id, purity_pct, grade, ...rest } = ingredient;
+        const sourceId = await this.resolveSource(manager, rest.material_id, {
+          vendor_id,
+          purity_pct,
+          grade,
+        });
+        ingredients.push({
+          ...rest,
+          source_id: sourceId ?? rest.source_id,
+          solvent_system_id:
+            rest.solvent_system_id ?? solventSystemId ?? undefined,
+        });
+      }
       // solvent but no listed ingredient -> keep the solvent as the solution itself
       if (solventSystemId && ingredients.length === 0) {
         ingredients = [
@@ -323,6 +335,49 @@ export class PaperDetailService {
   }
 
   /**
+   * Where an ingredient was bought (vendor + purity + grade) -> the matching
+   * material_source row, created when it does not exist yet. null = nothing given
+   */
+  private async resolveSource(
+    manager: EntityManager,
+    materialId: number | undefined,
+    source: Pick<EntryIngredientDto, 'vendor_id' | 'purity_pct' | 'grade'>,
+  ): Promise<number | undefined> {
+    const vendorId = source.vendor_id ?? null;
+    const purity = source.purity_pct ?? null;
+    const grade = source.grade?.trim() || null;
+    if (vendorId === null && purity === null && grade === null) {
+      return undefined;
+    }
+    if (!materialId) {
+      throw new BadRequestException(
+        'Vendor, purity and grade need a material from the dictionary',
+      );
+    }
+
+    const params = [materialId, vendorId, purity, grade];
+    const [existing] = await manager.query<{ source_id: number }[]>(
+      `SELECT source_id FROM material_source
+       WHERE material_id = $1
+         AND vendor_id IS NOT DISTINCT FROM $2
+         AND purity_pct IS NOT DISTINCT FROM $3
+         AND lower(grade) IS NOT DISTINCT FROM lower($4)
+       ORDER BY source_id
+       LIMIT 1`,
+      params,
+    );
+    if (existing) return existing.source_id;
+
+    const [created] = await manager.query<{ source_id: number }[]>(
+      `INSERT INTO material_source (material_id, vendor_id, purity_pct, grade)
+       VALUES ($1, $2, $3, $4)
+       RETURNING source_id`,
+      params,
+    );
+    return created.source_id;
+  }
+
+  /**
    * Solvent mix as entered (ratios) -> fractions summing to 1. Reuses the
    * solvent system with the same basis and components, otherwise creates one
    */
@@ -364,11 +419,11 @@ export class PaperDetailService {
     );
     if (existing) return existing.solvent_system_id;
 
-    // label e.g. "DMF:DMSO 0.8:0.2"
+    // label e.g. "DMF:DMSO 0.8:0.2" - ชื่อย่อในวงเล็บของ "N,N-Dimethylformamide (DMF)"
     const [created] = await manager.query<{ solvent_system_id: number }[]>(
       `
       WITH want AS (
-        SELECT w.*, m.name
+        SELECT w.*, COALESCE(substring(m.name FROM '[(]([^()]+)[)][[:space:]]*$'), m.name) AS name
         FROM ROWS FROM (
           jsonb_to_recordset($2::jsonb) AS (material_id int, fraction numeric)
         ) WITH ORDINALITY AS w(material_id, fraction, ord)

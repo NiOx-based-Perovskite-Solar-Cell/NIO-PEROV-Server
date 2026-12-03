@@ -105,6 +105,14 @@ export class CreateLayerIngredientDto {
   @IsInt()
   solvent_system_id?: number;
 
+  @ApiPropertyOptional({
+    description: 'Material source ID (vendor + purity + grade)',
+    example: 1,
+  })
+  @IsOptional()
+  @IsInt()
+  source_id?: number;
+
   @ApiPropertyOptional({ description: 'Amount', example: 1.2 })
   @IsOptional()
   @IsNumber()
@@ -141,6 +149,14 @@ export class UpdateLayerIngredientDto {
   @IsOptional()
   @IsInt()
   solvent_system_id?: number | null;
+
+  @ApiPropertyOptional({
+    description: 'Material source ID (vendor + purity + grade)',
+    example: 1,
+  })
+  @IsOptional()
+  @IsInt()
+  source_id?: number | null;
 
   @ApiPropertyOptional({ description: 'Amount', example: 1.2 })
   @IsOptional()

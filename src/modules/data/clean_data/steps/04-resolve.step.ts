@@ -17,6 +17,7 @@ import { suggest } from '../lib/fuzzy';
 import { parseMention } from '../lib/mention';
 import { scaleNumeric } from '../lib/numeric';
 import { siteSums } from '../lib/perovskite';
+import { solventShortName } from '../lib/solvent';
 import { QcCollector } from '../lib/qc';
 import { cleanText, compactKey, splitTrailingParen } from '../lib/text';
 
@@ -197,8 +198,8 @@ export class ResolveStep {
       components
         .map((c) =>
           components.length > 1 && c.fraction !== null
-            ? `${c.material} ${c.fraction.toFixed(2)}`
-            : c.material,
+            ? `${solventShortName(c.material)} ${c.fraction.toFixed(2)}`
+            : solventShortName(c.material),
         )
         .join(' + ') +
       (system.basis && components.length > 1 ? ` (${system.basis})` : '');

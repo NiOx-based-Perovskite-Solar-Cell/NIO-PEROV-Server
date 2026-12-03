@@ -18,6 +18,10 @@ export class LayerIngredient {
   @Column({ name: 'solvent_system_id', type: 'integer', nullable: true })
   solvent_system_id?: number | null;
 
+  // ซื้อจากไหน -> material_source (vendor + purity + grade)
+  @Column({ name: 'source_id', type: 'integer', nullable: true })
+  source_id?: number | null;
+
   @Column({ name: 'amount', type: 'numeric', nullable: true })
   amount?: number | null;
 

@@ -53,7 +53,7 @@ export class UnitService {
     }
 
     if (dto.keyword) {
-      query += ` AND (u.quantity ILIKE $${index})`;
+      query += ` AND (u.unit_code ILIKE $${index} OR u.quantity ILIKE $${index})`;
       values.push(`%${dto.keyword}%`);
       index++;
     }

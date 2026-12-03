@@ -1,6 +1,13 @@
 import type { SolventSystem } from '../interface/clean-data.types';
 import { cleanText, splitTopLevel, splitTrailingParen } from './text';
 
+/** "N,N-Dimethylformamide (DMF)" -> "DMF" (ชื่อย่อในวงเล็บท้ายชื่อ) - ใช้ทำ label สั้นๆ ของ solvent system */
+export function solventShortName<T extends string | null | undefined>(
+  name: T,
+): T | string {
+  return (name && /\(([^()]+)\)\s*$/.exec(name)?.[1]) || name;
+}
+
 const RATIO =
   /^(\d+(?:\.\d+)?(?:\s*[:/]\s*\d+(?:\.\d+)?)+)\s*(μL|µL|uL|mL|ml)?\s*([vw](?:\s*[/:]\s*[vw])+)?$/i;
 
